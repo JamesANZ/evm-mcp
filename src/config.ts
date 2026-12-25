@@ -6,7 +6,13 @@ import {
 } from "./addresses/custom.js";
 import { getBuiltinProviders } from "./providers/builtin.js";
 import { parseCustomProviders } from "./providers/custom.js";
-import { AppConfig, NetworkConfig } from "./types.js";
+import {
+  AppConfig,
+  IndexingConfig,
+  NetworkConfig,
+  ScreeningConfig,
+  StaticAnalysisConfig,
+} from "./types.js";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const warnings: string[] = [];
@@ -87,6 +93,98 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     knownAddresses,
     walletAddresses,
     warnings,
+    indexing: parseIndexingConfig(env),
+    screening: parseScreeningConfig(env),
+    staticAnalysis: parseStaticAnalysisConfig(env),
+  };
+}
+
+function splitList(value: string | undefined, fallback: string[]): string[] {
+  const items = (value ?? "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  return items.length > 0 ? items : fallback;
+}
+
+function parseQuickNodeEndpoints(
+  raw: string | undefined,
+  warnings: string[],
+): Record<string, string> {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      warnings.push(
+        "QUICKNODE_ENDPOINTS must be a JSON object of network slug to URL",
+      );
+      return {};
+    }
+    const endpoints: Record<string, string> = {};
+    for (const [slug, url] of Object.entries(parsed)) {
+      if (typeof url === "string" && url.trim()) {
+        endpoints[slug.trim().toLowerCase()] = url.trim();
+      }
+    }
+    return endpoints;
+  } catch {
+    warnings.push("QUICKNODE_ENDPOINTS is not valid JSON");
+    return {};
+  }
+}
+
+function parseIndexingConfig(env: NodeJS.ProcessEnv): IndexingConfig {
+  const warnings: string[] = [];
+  const config: IndexingConfig = {
+    etherscanApiKey: env.ETHERSCAN_API_KEY?.trim() || undefined,
+    ankrApiKey: env.ANKR_API_KEY?.trim() || undefined,
+    quicknodeEndpoint: env.QUICKNODE_ENDPOINT?.trim() || undefined,
+    quicknodeEndpoints: parseQuickNodeEndpoints(
+      env.QUICKNODE_ENDPOINTS,
+      warnings,
+    ),
+    providerOrder: splitList(env.INDEXING_PROVIDER_ORDER, [
+      "etherscan",
+      "alchemy",
+      "ankr",
+      "quicknode",
+    ]),
+  };
+  for (const warning of warnings) {
+    console.error(`Warning: ${warning}`);
+  }
+  return config;
+}
+
+function parseScreeningConfig(env: NodeJS.ProcessEnv): ScreeningConfig {
+  return {
+    chainalysisApiKey: env.CHAINALYSIS_API_KEY?.trim() || undefined,
+    scorechainApiKey: env.SCORECHAIN_API_KEY?.trim() || undefined,
+    merkleScienceApiKey: env.MERKLE_SCIENCE_API_KEY?.trim() || undefined,
+    providerOrder: splitList(env.SCREENING_PROVIDER_ORDER, [
+      "chainalysis",
+      "scorechain",
+      "merkle",
+    ]),
+  };
+}
+
+function parseStaticAnalysisConfig(
+  env: NodeJS.ProcessEnv,
+): StaticAnalysisConfig {
+  const roots = (env.STATIC_ANALYSIS_ROOTS ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const timeout = Number(env.STATIC_ANALYSIS_TIMEOUT_MS ?? "120000");
+  return {
+    roots: roots.length > 0 ? roots : [process.cwd()],
+    slitherPath: env.SLITHER_PATH?.trim() || "slither",
+    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : 120000,
   };
 }
 

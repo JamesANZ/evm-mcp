@@ -54,6 +54,27 @@ export interface ResolvedAddress {
   name?: string;
 }
 
+export interface IndexingConfig {
+  etherscanApiKey?: string;
+  ankrApiKey?: string;
+  quicknodeEndpoint?: string;
+  quicknodeEndpoints: Record<string, string>;
+  providerOrder: string[];
+}
+
+export interface ScreeningConfig {
+  chainalysisApiKey?: string;
+  scorechainApiKey?: string;
+  merkleScienceApiKey?: string;
+  providerOrder: string[];
+}
+
+export interface StaticAnalysisConfig {
+  roots: string[];
+  slitherPath: string;
+  timeoutMs: number;
+}
+
 export interface AppConfig {
   infuraApiKey?: string;
   alchemyApiKey?: string;
@@ -65,6 +86,9 @@ export interface AppConfig {
   knownAddresses: KnownAddressConfig[];
   walletAddresses: WalletAddressConfig[];
   warnings: string[];
+  indexing?: IndexingConfig;
+  screening?: ScreeningConfig;
+  staticAnalysis?: StaticAnalysisConfig;
 }
 
 export function normalizeSlug(value: string): string {

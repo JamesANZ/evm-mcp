@@ -14,6 +14,7 @@ import { encodeFunctionData } from "./abi/encode.js";
 import { ERC20_INTERFACE } from "./abi/erc20.js";
 import { simulateTransaction } from "./simulate/engine.js";
 import { buildSimulationReport } from "./simulate/report.js";
+import { registerAnalysisTools } from "./analysis/tools.js";
 
 const config = loadConfig();
 
@@ -1041,7 +1042,10 @@ async function readErc20Symbol(
       [{ to: tokenAddress, data }, "latest"],
       network,
     );
-    const [symbol] = ERC20_INTERFACE.decodeFunctionResult("symbol", String(raw));
+    const [symbol] = ERC20_INTERFACE.decodeFunctionResult(
+      "symbol",
+      String(raw),
+    );
     return String(symbol);
   } catch {
     return fallback;
@@ -1105,7 +1109,9 @@ server.tool(
     value: z
       .string()
       .optional()
-      .describe("Value in wei (decimal or hex). Use simulate_native_transfer for ETH amounts."),
+      .describe(
+        "Value in wei (decimal or hex). Use simulate_native_transfer for ETH amounts.",
+      ),
     data: z.string().optional().describe("Calldata (hex string)"),
     gas: z.string().optional().describe("Gas limit (optional)"),
     fund: z
@@ -1173,7 +1179,9 @@ server.tool(
   "simulate_contract_call",
   "Crafts calldata from a human-readable function signature and arguments, then simulates the call against forked/overridden EVM state (read-only, never broadcasts). Ideal for arbitrary ERC20 or contract function calls described in natural language.",
   {
-    to: z.string().describe(`${addressParamDescription}, ENS name, or hex (contract)`),
+    to: z
+      .string()
+      .describe(`${addressParamDescription}, ENS name, or hex (contract)`),
     signature: z
       .string()
       .describe("Function signature, e.g. 'transfer(address,uint256)'"),
@@ -1187,7 +1195,11 @@ server.tool(
       .optional()
       .describe(`${addressParamDescription}, ENS name, or hex (sender)`),
     value: z.string().optional().describe("Value in wei (decimal or hex)"),
-    fund: z.boolean().optional().default(true).describe("Fund the sender (default true)"),
+    fund: z
+      .boolean()
+      .optional()
+      .default(true)
+      .describe("Fund the sender (default true)"),
     abi: z
       .array(z.string())
       .optional()
@@ -1200,7 +1212,8 @@ server.tool(
       const labels: Record<string, string> = {};
 
       const toResolved = await resolveAddressAsync(to, network, config);
-      if (toResolved.name) labels[toResolved.address.toLowerCase()] = toResolved.name;
+      if (toResolved.name)
+        labels[toResolved.address.toLowerCase()] = toResolved.name;
 
       let fromAddr: string | undefined;
       if (from) {
@@ -1242,16 +1255,24 @@ server.tool(
   "simulate_native_transfer",
   "Simulates sending native currency (e.g. ETH) from one address to another against forked/overridden EVM state (read-only, never broadcasts). Reports success/failure, gas, and balance changes in plain English.",
   {
-    from: z.string().describe(`${addressParamDescription}, ENS name, or hex (sender)`),
-    to: z.string().describe(`${addressParamDescription}, ENS name, or hex (recipient)`),
+    from: z
+      .string()
+      .describe(`${addressParamDescription}, ENS name, or hex (sender)`),
+    to: z
+      .string()
+      .describe(`${addressParamDescription}, ENS name, or hex (recipient)`),
     amount: z
       .string()
-      .describe("Amount of native currency in whole units (e.g. '100' for 100 ETH)"),
+      .describe(
+        "Amount of native currency in whole units (e.g. '100' for 100 ETH)",
+      ),
     fund: z
       .boolean()
       .optional()
       .default(true)
-      .describe("Fund the sender so the transfer can be simulated from any address (default true)"),
+      .describe(
+        "Fund the sender so the transfer can be simulated from any address (default true)",
+      ),
     ...networkSchema,
   },
   async ({ from, to, amount, fund, network }) => {
@@ -1311,8 +1332,12 @@ server.tool(
     token: z
       .string()
       .describe(`ERC20 token: ${addressParamDescription}, ENS name, or hex`),
-    from: z.string().describe(`${addressParamDescription}, ENS name, or hex (holder)`),
-    to: z.string().describe(`${addressParamDescription}, ENS name, or hex (recipient)`),
+    from: z
+      .string()
+      .describe(`${addressParamDescription}, ENS name, or hex (holder)`),
+    to: z
+      .string()
+      .describe(`${addressParamDescription}, ENS name, or hex (recipient)`),
     amount: z
       .string()
       .describe("Amount in whole token units (e.g. '10' for 10 USDC)"),
@@ -1320,7 +1345,9 @@ server.tool(
       .boolean()
       .optional()
       .default(true)
-      .describe("Fund the sender with virtual ETH to pay gas during simulation (default true)"),
+      .describe(
+        "Fund the sender with virtual ETH to pay gas during simulation (default true)",
+      ),
     ...networkSchema,
   },
   async ({ token, from, to, amount, fund, network }) => {
@@ -1397,6 +1424,8 @@ server.tool(
     }
   },
 );
+
+registerAnalysisTools(server, config);
 
 async function main() {
   const transport = new StdioServerTransport();
