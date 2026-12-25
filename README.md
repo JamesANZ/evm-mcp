@@ -61,6 +61,19 @@ Craft transactions in natural language and simulate them against forked/overridd
 
 > These tools only use `eth_call`, `eth_estimateGas`, and `debug_traceCall` (when the provider supports it). They never sign or send a real transaction. Real state diffs are used when `debug_traceCall` is available; otherwise changes are inferred from the decoded intent.
 
+### 🔎 Wallet history, screening, and contract analysis
+
+These tools are optional. Each one turns on when its environment variable is set.
+
+- **`get_wallet_history`** – List a wallet's recent transactions, token transfers, and, when the provider has them, internal transfers. Uses Etherscan, Alchemy, Ankr, or QuickNode. This does not need a local archive node.
+- **`screen_wallet`** – Ask Chainalysis, Scorechain, or Merkle Science for a wallet risk result.
+- **`analyze_transaction`** – Ask Scorechain or Merkle Science to score a transaction hash. Chainalysis address screening scores wallets, not transaction hashes.
+- **`list_chain_analysis_providers`** – Show which of those providers are configured.
+- **`run_static_analysis`** – Run Slither on a local Solidity project and return findings with file and line numbers.
+- **`describe_contracts`** – Return Slither's inheritance or contract summary for that project.
+
+Wallet history and screening call outside APIs. Static analysis runs `slither` on the same machine as the MCP server, and the contracts must compile.
+
 ### 📊 Events & Logs
 
 - **`eth_getLogs`** – Get event logs
@@ -139,17 +152,29 @@ Restart Claude Desktop after configuration.
 
 ### Environment Variables
 
-| Variable             | Required | Description                                                         |
-| -------------------- | -------- | ------------------------------------------------------------------- |
-| `INFURA_API_KEY`     | One of\* | Infura project API key (built-in preset)                            |
-| `ALCHEMY_API_KEY`    | One of\* | Alchemy app API key (built-in preset)                               |
-| `DEFAULT_NETWORK`    | No       | Default chain slug or chain ID (default: `ethereum`)                |
-| `DEFAULT_PROVIDER`   | No       | Provider slug to prefer (`infura`, `alchemy`, or custom)            |
-| `RPC_PROVIDER_ORDER` | No       | Comma-separated provider fallback order (default: `infura,alchemy`) |
-| `CUSTOM_PROVIDERS`   | One of\* | JSON array of user-defined providers                                |
-| `CUSTOM_NETWORKS`    | One of\* | JSON array of user-defined networks                                 |
-| `KNOWN_ADDRESSES`    | No       | JSON array of known tokens/contracts (network-scoped)               |
-| `WALLET_ADDRESSES`   | No       | JSON array of personal wallet and contract aliases                  |
+| Variable                     | Required | Description                                                                 |
+| ---------------------------- | -------- | --------------------------------------------------------------------------- |
+| `INFURA_API_KEY`             | One of\* | Infura project API key (built-in preset)                                    |
+| `ALCHEMY_API_KEY`            | One of\* | Alchemy app API key (built-in preset)                                       |
+| `DEFAULT_NETWORK`            | No       | Default chain slug or chain ID (default: `ethereum`)                        |
+| `DEFAULT_PROVIDER`           | No       | Provider slug to prefer (`infura`, `alchemy`, or custom)                    |
+| `RPC_PROVIDER_ORDER`         | No       | Comma-separated provider fallback order (default: `infura,alchemy`)         |
+| `CUSTOM_PROVIDERS`           | One of\* | JSON array of user-defined providers                                        |
+| `CUSTOM_NETWORKS`            | One of\* | JSON array of user-defined networks                                         |
+| `KNOWN_ADDRESSES`            | No       | JSON array of known tokens/contracts (network-scoped)                       |
+| `WALLET_ADDRESSES`           | No       | JSON array of personal wallet and contract aliases                          |
+| `ETHERSCAN_API_KEY`          | No       | Etherscan API key for wallet transaction, token, and internal history       |
+| `ANKR_API_KEY`               | No       | Ankr Advanced API key for wallet transactions and token transfers           |
+| `QUICKNODE_ENDPOINT`         | No       | QuickNode endpoint URL with the Token and NFT API enabled                   |
+| `QUICKNODE_ENDPOINTS`        | No       | JSON object of network slug to QuickNode endpoint URL                       |
+| `INDEXING_PROVIDER_ORDER`    | No       | Wallet-history provider order (default: `etherscan,alchemy,ankr,quicknode`) |
+| `CHAINALYSIS_API_KEY`        | No       | Chainalysis address-screening API key                                       |
+| `SCORECHAIN_API_KEY`         | No       | Scorechain API key for wallet and transaction scoring                       |
+| `MERKLE_SCIENCE_API_KEY`     | No       | Merkle Science Compass API key for wallet and transaction screening         |
+| `SCREENING_PROVIDER_ORDER`   | No       | Screening provider order (default: `chainalysis,scorechain,merkle`)         |
+| `STATIC_ANALYSIS_ROOTS`      | No       | Comma-separated folders Slither may analyze (default: process cwd)          |
+| `SLITHER_PATH`               | No       | Slither executable (default: `slither`)                                     |
+| `STATIC_ANALYSIS_TIMEOUT_MS` | No       | Slither timeout in milliseconds (default: `120000`)                         |
 
 \*At least one provider API key, custom provider, or custom network with `rpcUrl` is required.
 
